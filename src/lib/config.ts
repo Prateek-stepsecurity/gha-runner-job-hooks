@@ -28,10 +28,11 @@ export const Config = {
   api: {
     // StepSecurity endpoints. The shell hooks baked these in as {{API_URL}};
     // here they are env-driven so a single published bundle works across
-    // environments.
-    baseUrl: process.env.STEP_API || DEFAULT_API_URL,
-    telemetryUrl: process.env.STEP_TELEMETRY_URL || DEFAULT_TELEMETRY_URL,
-    webUrl: process.env.STEP_WEB_URL || DEFAULT_WEB_URL,
+    // environments. Paths are appended to these, so trailing slashes are
+    // dropped.
+    baseUrl: readUrlEnv("STEP_API", DEFAULT_API_URL),
+    telemetryUrl: readUrlEnv("STEP_TELEMETRY_URL", DEFAULT_TELEMETRY_URL),
+    webUrl: readUrlEnv("STEP_WEB_URL", DEFAULT_WEB_URL),
   },
 
   // Identity for the agent the hooks install on ephemeral GHES / CodeBuild
@@ -141,6 +142,11 @@ export const Config = {
     },
   },
 } as const;
+
+export function readUrlEnv(name: string, fallback: string): string {
+  const raw = (process.env[name] || "").trim().replace(/\/+$/, "");
+  return raw || fallback;
+}
 
 function readPositiveIntegerEnv(name: string, fallback: number): number {
   return readIntegerEnv(name, fallback, (value) => value > 0);

@@ -60,8 +60,19 @@ export function getScopedOwner(
   return `${customer.trim()}::${serverName.trim()}::${owner}`;
 }
 
-export function isGHES(
-  serverUrl = process.env.GITHUB_SERVER_URL || "https://github.com",
-): boolean {
-  return serverUrl !== "https://github.com";
+// Compares the origin (scheme, host, port), not the raw string: some runners
+// (e.g. RunsOn) set GITHUB_SERVER_URL to "https://github.com/", which must not
+// be taken for GHES. Data residency (*.ghe.com) stays GHES. An unset or empty
+// value is GitHub.com; an unparseable one is treated as GHES, as before.
+export function isGHES(serverUrl = process.env.GITHUB_SERVER_URL): boolean {
+  const value = (serverUrl || "").trim();
+  if (!value) {
+    return false;
+  }
+
+  try {
+    return new URL(value).origin !== "https://github.com";
+  } catch {
+    return true;
+  }
 }
